@@ -38,7 +38,7 @@ The `VisusIO.AddressValidation` package defines every interface and base class s
 |---|---|
 | `AbstractAddressValidationRequest` | Base request class. Holds the five canonical address fields (`AddressLines`, `CityOrTown`, `Country`, `PostalCode`, `StateOrProvince`). Automatically normalizes US territories (GU, PR, VI → US), clears `StateOrProvince` for city-states, and nullifies `PostalCode` for countries where the concept does not apply. |
 | `IAddressValidationResponse` | Unified response interface returned to all consumers regardless of provider. Exposes `AddressLines`, `CityOrTown`, `Country`, `PostalCode`, `StateOrProvince`, `IsResidential`, `Errors`, `Warnings`, `Suggestions`, and `CustomResponseData`. |
-| `AbstractAddressValidationResponse` | Base concrete implementation of `IAddressValidationResponse`. Errors and warnings are backed by `FrozenSet`. Equality is implemented via `AddressValidationResponseEqualityComparer`. |
+| `AbstractAddressValidationResponse` | Base concrete implementation of `IAddressValidationResponse`. Errors and warnings are read-only sets that compare messages case-insensitively. Equality is implemented via `AddressValidationResponseEqualityComparer`. |
 | `EmptyAddressValidationResponse` | A null-object response returned when request validation fails before any API call is made, or when the raw API response fails post-call validation. |
 | `CountryCode` | ISO 3166-1 Alpha-2 enum (247 values, numeric codes matching the ISO standard). Serialized as a string via `JsonStringEnumConverter`. |
 | `ClientEnvironment` | `DEVELOPMENT`, `PRODUCTION`, or `SANDBOX`. Controls which endpoint URI a provider client resolves to. |

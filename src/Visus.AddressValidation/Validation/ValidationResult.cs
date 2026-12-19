@@ -1,5 +1,7 @@
 namespace Visus.AddressValidation.Validation;
 
+using System.Collections.ObjectModel;
+
 internal sealed class ValidationResult : IValidationResult
 {
     public ValidationResult(IReadOnlySet<ValidationState> states)
@@ -22,8 +24,8 @@ internal sealed class ValidationResult : IValidationResult
             }
         }
 
-        Errors = errors.ToFrozenSet();
-        Warnings = warnings.ToFrozenSet();
+        Errors = errors.Count == 0 ? ReadOnlySet<ValidationState>.Empty : errors.AsReadOnly();
+        Warnings = warnings.Count == 0 ? ReadOnlySet<ValidationState>.Empty : warnings.AsReadOnly();
     }
 
     public IReadOnlySet<ValidationState> Errors { get; }

@@ -4,14 +4,14 @@ using Abstractions;
 
 internal static class Constants
 {
-    public static FrozenSet<CountryCode> CityStates =>
+    public static readonly FrozenSet<CountryCode> CityStates =
     [
         CountryCode.MC,
         CountryCode.SG,
         CountryCode.VA,
     ];
 
-    public static FrozenSet<CountryCode> NoPostalCode =>
+    public static readonly FrozenSet<CountryCode> NoPostalCode =
     [
         CountryCode.AE,
         CountryCode.AG,

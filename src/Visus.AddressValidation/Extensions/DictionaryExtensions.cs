@@ -23,10 +23,7 @@ public static class DictionaryExtensions
 
         foreach ( KeyValuePair<TKey, TValue> kvp in dictionary )
         {
-            if ( !source.ContainsKey(kvp.Key) )
-            {
-                source.Add(kvp.Key, kvp.Value);
-            }
+            source.TryAdd(kvp.Key, kvp.Value);
         }
     }
 }

@@ -1,5 +1,6 @@
 namespace Visus.AddressValidation.Models;
 
+using System.Collections.ObjectModel;
 using Abstractions;
 using Validation;
 
@@ -21,26 +22,18 @@ public abstract class AbstractAddressValidationResponse : IAddressValidationResp
             return;
         }
 
-        Errors = validationResult.Errors
-                                 .Select(s => s.Message)
-                                 .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-
-        Warnings = validationResult.Warnings
-                                   .Select(s => s.Message)
-                                   .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        Errors = ToMessageSet(validationResult.Errors);
+        Warnings = ToMessageSet(validationResult.Warnings);
     }
 
     /// <inheritdoc />
-    public IReadOnlySet<string> Errors { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-       .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    public IReadOnlySet<string> Errors { get; } = ReadOnlySet<string>.Empty;
 
     /// <inheritdoc />
-    public IReadOnlySet<string> Warnings { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-       .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    public IReadOnlySet<string> Warnings { get; } = ReadOnlySet<string>.Empty;
 
     /// <inheritdoc />
-    public IReadOnlySet<string> AddressLines { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-       .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    public IReadOnlySet<string> AddressLines { get; init; } = ReadOnlySet<string>.Empty;
 
     /// <inheritdoc />
     public string? CityOrTown { get; init; }
@@ -49,9 +42,7 @@ public abstract class AbstractAddressValidationResponse : IAddressValidationResp
     public CountryCode Country { get; init; }
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, object?> CustomResponseData { get; init; } =
-        new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-           .AsReadOnly();
+    public IReadOnlyDictionary<string, object?> CustomResponseData { get; init; } = ReadOnlyDictionary<string, object?>.Empty;
 
     /// <inheritdoc />
     public bool? IsResidential { get; init; }
@@ -89,6 +80,22 @@ public abstract class AbstractAddressValidationResponse : IAddressValidationResp
         hashCode.Add(StateOrProvince, StringComparer.OrdinalIgnoreCase);
 
         return hashCode.ToHashCode();
+    }
+
+    private static ReadOnlySet<string> ToMessageSet(IReadOnlySet<ValidationState> states)
+    {
+        if ( states.Count == 0 )
+        {
+            return ReadOnlySet<string>.Empty;
+        }
+
+        HashSet<string> messages = new(states.Count, StringComparer.OrdinalIgnoreCase);
+        foreach ( ValidationState state in states )
+        {
+            messages.Add(state.Message);
+        }
+
+        return messages.AsReadOnly();
     }
 }
 
