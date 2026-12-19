@@ -35,13 +35,16 @@ Open a [feature request](https://github.com/visus-io/AddressValidation/issues/ne
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) — exact version pinned in [global.json](global.json)
 - Any editor with C# support (Visual Studio, Rider, VS Code with C# Dev Kit)
-- The `VERIFY_SPONSORSHIP_EXEMPTION_UNTIL` environment variable, set to a month in `YYYY-MM` format (e.g. `2027-12`)
+- The `VERIFY_SPONSORSHIP_EXEMPTION_UNTIL` environment variable, set to a month in `YYYY-MM` format
 
-The test projects use [Verify](https://github.com/VerifyTests/Verify) under its open-source exemption. Verify requires an end date for this exemption. The date must be no more than 12 months in the future. If the variable is not set, the test projects fail to build with error `SC040`. Set the variable in your shell profile or IDE before you build:
+The test projects use [Verify](https://github.com/VerifyTests/Verify) under its open-source exemption. Verify requires an end date for this exemption. Use a month that is no more than 12 months after the current month. If the variable is not set, the test projects fail to build with error `SC040`. If the date is too far in the future, the build fails with error `SC046`, and the error message shows the latest month that Verify accepts. Set the variable in your shell profile or IDE before you build:
 
 ```shell
-export VERIFY_SPONSORSHIP_EXEMPTION_UNTIL=2027-12
+export VERIFY_SPONSORSHIP_EXEMPTION_UNTIL=<YYYY-MM>
 ```
+
+> [!NOTE]
+> **Maintainers:** CI and release builds read this value from the `VERIFY_SPONSORSHIP_EXEMPTION_UNTIL` organization variable. Renew the variable before the month it contains ends. If the date expires, Verify stops all CI and release builds.
 
 ### Building
 
