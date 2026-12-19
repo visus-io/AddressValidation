@@ -1,7 +1,7 @@
 namespace Visus.AddressValidation.SourceGeneration.Tests;
 
+using DiffEngine;
 using JetBrains.Annotations;
-using VerifyTests.DiffPlex;
 
 [UsedImplicitly]
 internal static class ModuleInitializer
@@ -10,6 +10,6 @@ internal static class ModuleInitializer
     public static void Initialize()
     {
         VerifySourceGenerators.Initialize();
-        VerifyDiffPlex.Initialize(OutputType.Compact);
+        VerifierSettings.UseTextDiffFormat(TextDiffFormat.Compact);
     }
 }

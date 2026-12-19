@@ -80,6 +80,8 @@ jobs:
                       /d:sonar.tests="tests"
 
             -   name: Build
+                env:
+                    VERIFY_SPONSORSHIP_EXEMPTION_UNTIL: ${{ vars.VERIFY_SPONSORSHIP_EXEMPTION_UNTIL }}
                 run: dotnet build -c Release --no-restore
 
             -   name: Run tests
