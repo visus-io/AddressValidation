@@ -21,6 +21,17 @@ public static class DictionaryExtensions
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(dictionary);
 
+        // Dictionary<TKey, TValue>.TryAdd does one hash lookup. The IDictionary extension TryAdd does ContainsKey, then Add.
+        if ( source is Dictionary<TKey, TValue> concrete )
+        {
+            foreach ( KeyValuePair<TKey, TValue> kvp in dictionary )
+            {
+                concrete.TryAdd(kvp.Key, kvp.Value);
+            }
+
+            return;
+        }
+
         foreach ( KeyValuePair<TKey, TValue> kvp in dictionary )
         {
             source.TryAdd(kvp.Key, kvp.Value);
