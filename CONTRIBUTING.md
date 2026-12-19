@@ -35,6 +35,13 @@ Open a [feature request](https://github.com/visus-io/AddressValidation/issues/ne
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) — exact version pinned in [global.json](global.json)
 - Any editor with C# support (Visual Studio, Rider, VS Code with C# Dev Kit)
+- The `VERIFY_SPONSORSHIP_EXEMPTION_UNTIL` environment variable, set to a month in `YYYY-MM` format (e.g. `2027-12`)
+
+The test projects use [Verify](https://github.com/VerifyTests/Verify) under its open-source exemption. Verify requires an end date for this exemption. The date must be no more than 12 months in the future. If the variable is not set, the test projects fail to build with error `SC040`. Set the variable in your shell profile or IDE before you build:
+
+```shell
+export VERIFY_SPONSORSHIP_EXEMPTION_UNTIL=2027-12
+```
 
 ### Building
 

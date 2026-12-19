@@ -56,9 +56,14 @@
     <Using Include="System.Runtime.CompilerServices"/>
   </ItemGroup>
 
+  <!--
+    CI and release builds pass the exemption date in the VERIFY_SPONSORSHIP_EXEMPTION_UNTIL
+    environment variable (from an organization variable), so release reruns on old tags still build.
+    Set the same environment variable to build the test projects locally.
+  -->
   <PropertyGroup>
     <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
-    <Verify_SponsorshipExemptionUntil>2027-12</Verify_SponsorshipExemptionUntil>
+    <Verify_SponsorshipExemptionUntil>$(VERIFY_SPONSORSHIP_EXEMPTION_UNTIL)</Verify_SponsorshipExemptionUntil>
   </PropertyGroup>
 
 </Project>
