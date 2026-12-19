@@ -56,4 +56,9 @@
     <Using Include="System.Runtime.CompilerServices"/>
   </ItemGroup>
 
+  <PropertyGroup>
+    <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
+    <Verify_SponsorshipExemptionUntil>2027-12</Verify_SponsorshipExemptionUntil>
+  </PropertyGroup>
+
 </Project>
