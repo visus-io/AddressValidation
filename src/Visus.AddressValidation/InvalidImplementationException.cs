@@ -10,6 +10,7 @@ public class InvalidImplementationException : Exception
     /// </summary>
     public InvalidImplementationException()
     {
+        HResult = -2146233079;
     }
 
     /// <summary>

@@ -16,6 +16,8 @@ using WireMock.Server;
 
 internal sealed class AddressValidationServiceTests : IAsyncDisposable
 {
+    private readonly List<ServiceProvider> _environmentServiceProviders = [];
+
     private readonly ServiceProvider _serviceProvider;
 
     private readonly IAddressValidationService<UpsAddressValidationRequest> _sut;
@@ -54,6 +56,11 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        foreach ( ServiceProvider serviceProvider in _environmentServiceProviders )
+        {
+            await serviceProvider.DisposeAsync().ConfigureAwait(false);
+        }
+
         await _serviceProvider.DisposeAsync().ConfigureAwait(false);
         _wireMockServer.Dispose();
     }
@@ -186,7 +193,7 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
     }
 
     [Test]
-    public async Task ValidateAsync_WhenInDevelopmentModeWithNonUsCountry_ReturnsResponseWithErrors(CancellationToken cancellationToken)
+    public async Task ValidateAsync_WhenInDevelopmentModeWithNonUsCountry_ReturnsUnsupportedCountryError(CancellationToken cancellationToken)
     {
         IAddressValidationService<UpsAddressValidationRequest> sut = BuildServiceWithEnvironment(ClientEnvironment.DEVELOPMENT);
 
@@ -209,7 +216,7 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
         {
             response.Should().NotBeNull();
             response.Errors.Should().ContainSingle()
-                    .Which.Should().Contain(nameof(request.Country));
+                    .Which.Should().Be("Country: CA is currently not supported by the UPS Address Validation API.");
         }
     }
 
@@ -237,7 +244,7 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
         {
             response.Should().NotBeNull();
             response.Errors.Should().ContainSingle()
-                    .Which.Should().Contain(nameof(request.StateOrProvince));
+                    .Which.Should().Be("StateOrProvince: Only the values CA, NY are supported by the UPS Address Validation API while in DEVELOPMENT mode.");
         }
     }
 
@@ -264,7 +271,7 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
         {
             response.Should().NotBeNull();
             response.Errors.Should().ContainSingle()
-                    .Which.Should().Contain(nameof(request.MaximumCandidateListSize));
+                    .Which.Should().Be("MaximumCandidateListSize: Value must be between 0 and 50.");
         }
     }
 
@@ -291,7 +298,7 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
         {
             response.Should().NotBeNull();
             response.Errors.Should().ContainSingle()
-                    .Which.Should().Contain(nameof(request.MaximumCandidateListSize));
+                    .Which.Should().Be("MaximumCandidateListSize: Value must be between 0 and 50.");
         }
     }
 
@@ -371,8 +378,10 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
             o.EndpointUriOverride = new Uri(_wireMockServer.Url!);
         });
 
-        return services.BuildServiceProvider()
-                       .GetRequiredService<IAddressValidationService<UpsAddressValidationRequest>>();
+        ServiceProvider serviceProvider = services.BuildServiceProvider();
+        _environmentServiceProviders.Add(serviceProvider);
+
+        return serviceProvider.GetRequiredService<IAddressValidationService<UpsAddressValidationRequest>>();
     }
 
     private void StubAddressResolve()

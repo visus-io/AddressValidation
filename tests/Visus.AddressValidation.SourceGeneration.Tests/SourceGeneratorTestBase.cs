@@ -1,5 +1,6 @@
 namespace Visus.AddressValidation.SourceGeneration.Tests;
 
+using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -27,10 +28,17 @@ internal abstract class SourceGeneratorTestBase
             "compilation",
             [syntaxTree,],
             AssemblyReferencesForCodeGen,
-            new CSharpCompilationOptions(OutputKind.ConsoleApplication));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
         CSharpGeneratorDriver driver = CSharpGeneratorDriver.Create(generators);
-        GeneratorDriver runner = driver.RunGenerators(compilation);
+        GeneratorDriver runner = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
+
+        generatorDiagnostics.Should().BeEmpty();
+        outputCompilation.GetDiagnostics()
+                         .Where(d => d.Severity == DiagnosticSeverity.Error)
+                         .Should()
+                         .BeEmpty("the generated source must compile without relying on implicit usings");
+
         SettingsTask verify = Verify(runner);
 
         return verify;

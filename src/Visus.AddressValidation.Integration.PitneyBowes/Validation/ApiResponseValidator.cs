@@ -37,7 +37,7 @@ internal sealed class ApiResponseValidator : AbstractValidator<ApiResponse>
 
         if ( string.IsNullOrWhiteSpace(instance.Result.PostalCode) )
         {
-            results.Add(ValidationState.CreateWarning(Resources.Validation_Field_CannotBeNullOrEmpty, nameof(instance.Result.PostalCode)));
+            results.Add(ValidationState.CreateWarning(Resources.Validation_Field_CannotBeNullOrEmpty, (object)nameof(instance.Result.PostalCode)));
         }
 
         return ValueTask.CompletedTask;

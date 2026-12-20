@@ -34,7 +34,7 @@ internal sealed class ApiMessageFormatterTests
     {
         Action act = static () => ApiMessageFormatter.CreateError(null, null);
 
-        act.Should().Throw<ArgumentException>();
+        act.Should().ThrowExactly<ArgumentException>().WithMessage("Provide a code, a message, or both. Both values cannot be null, empty, or whitespace.");
     }
 
     [Test]
@@ -75,7 +75,7 @@ internal sealed class ApiMessageFormatterTests
     {
         Action act = static () => ApiMessageFormatter.CreateWarning(null, null);
 
-        act.Should().Throw<ArgumentException>();
+        act.Should().ThrowExactly<ArgumentException>().WithMessage("Provide a code, a message, or both. Both values cannot be null, empty, or whitespace.");
     }
 
     [Test]

@@ -160,6 +160,36 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
     }
 
     [Test]
+    public async Task ValidateAsync_WhenApiReturnsNoPostalCode_ReturnsPostalCodeWarning(CancellationToken cancellationToken)
+    {
+        StubOAuthToken();
+        StubAddressVerify("MissingPostalCodeResponse.json");
+
+        PitneyBowesAddressValidationRequest request = new()
+        {
+            AddressLines =
+            {
+                "3200 Summit Blvd",
+            },
+            CityOrTown = "West Palm Beach",
+            StateOrProvince = "FL",
+            PostalCode = "33416-4001",
+            Country = CountryCode.US,
+        };
+
+        IAddressValidationResponse? response = await _sut.ValidateAsync(request, cancellationToken)
+                                                         .ConfigureAwait(false);
+
+        using ( new AssertionScope() )
+        {
+            response.Should().NotBeNull();
+            response.Errors.Should().BeEmpty();
+            response.Warnings.Should().ContainSingle()
+                    .Which.Should().Be("PostalCode: Value cannot be null or empty.");
+        }
+    }
+
+    [Test]
     public async Task ValidateAsync_WhenOAuthReturnsEmptyToken_ThrowsInvalidCredentialException(
         CancellationToken cancellationToken)
     {
@@ -211,9 +241,9 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
         await act.Should().ThrowAsync<HttpRequestException>().ConfigureAwait(false);
     }
 
-    private void StubAddressVerify()
+    private void StubAddressVerify(string fixtureName = "ResolvedAddressResponse.json")
     {
-        string body = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ResolvedAddressResponse.json"));
+        string body = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixtureName));
 
         _wireMockServer.Given(Request.Create().WithPath("/shippingservices/v1/addresses/verify").UsingPost())
                        .RespondWith(Response.Create()

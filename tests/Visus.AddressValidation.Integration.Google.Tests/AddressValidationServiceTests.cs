@@ -132,7 +132,8 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
             response.PostalCode.Should().Be("M5H 2G4");
             response.Country.Should().Be(CountryCode.CA);
             response.IsResidential.Should().BeFalse();
-            response.CustomResponseData.Should().ContainKey("responseId");
+            response.CustomResponseData.Should().ContainKey("responseId")
+                    .WhoseValue.Should().Be(Guid.Parse("947adeee-e51e-40dc-85b0-967144d2c346"));
             response.CustomResponseData.Should().ContainKey("googlePlaceId")
                     .WhoseValue.Should().Be("ChIJv6vnls00K4gRqb4bbZ2XqfE");
         }

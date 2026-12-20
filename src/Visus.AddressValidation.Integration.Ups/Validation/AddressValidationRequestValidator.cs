@@ -46,19 +46,8 @@ internal sealed class AddressValidationRequestValidator : AbstractAddressValidat
             return ValueTask.FromResult(true);
         }
 
-        if ( instance.Country.HasValue && instance.Country.Value != CountryCode.US )
-        {
-            results.Add(ValidationState.CreateError(Resources.Validation_Provider_OnlyValueSupportedInMode,
-                nameof(instance.Country),
-                CountryCode.US,
-                "UPS",
-                ClientEnvironment.DEVELOPMENT));
-
-            return ValueTask.FromResult(false);
-        }
-
-        if ( instance.Country is not CountryCode.US
-          || string.IsNullOrWhiteSpace(instance.StateOrProvince)
+        // The shared country check runs before this hook and accepts only US, so no country check is needed here.
+        if ( string.IsNullOrWhiteSpace(instance.StateOrProvince)
           || _supportedDevelopmentRegions.Contains(instance.StateOrProvince) )
         {
             return ValueTask.FromResult(true);

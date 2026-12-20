@@ -35,7 +35,7 @@ internal sealed class AbstractAddressValidationServiceTests : IDisposable
     {
         Action act = () => _ = new TestAddressValidationService(null!, _responseMapper, new TestRequestValidator(), _responseValidator);
 
-        act.Should().ThrowExactly<ArgumentNullException>();
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("requestAdapter");
     }
 
     [Test]
@@ -53,7 +53,7 @@ internal sealed class AbstractAddressValidationServiceTests : IDisposable
     {
         Action act = () => _ = new TestAddressValidationService(_requestAdapter, _responseMapper, null!, _responseValidator);
 
-        act.Should().ThrowExactly<ArgumentNullException>();
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("requestValidator");
     }
 
     [Test]
@@ -61,7 +61,7 @@ internal sealed class AbstractAddressValidationServiceTests : IDisposable
     {
         Action act = () => _ = new TestAddressValidationService(_requestAdapter, null!, new TestRequestValidator(), _responseValidator);
 
-        act.Should().ThrowExactly<ArgumentNullException>();
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("responseMapper");
     }
 
     [Test]
@@ -79,7 +79,7 @@ internal sealed class AbstractAddressValidationServiceTests : IDisposable
     {
         Action act = () => _ = new TestAddressValidationService(_requestAdapter, _responseMapper, new TestRequestValidator(), null!);
 
-        act.Should().ThrowExactly<ArgumentNullException>();
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("responseValidator");
     }
 
     public void Dispose()
