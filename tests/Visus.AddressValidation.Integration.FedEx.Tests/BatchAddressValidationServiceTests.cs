@@ -19,8 +19,6 @@ internal sealed class BatchAddressValidationServiceTests : IAsyncDisposable
 {
     private readonly ServiceProvider _serviceProvider;
 
-    private readonly IAddressValidationService<FedExAddressValidationRequest> _singularSut;
-
     private readonly IBatchAddressValidationService<FedExAddressValidationRequest> _sut;
 
     private readonly WireMockServer _wireMockServer;
@@ -50,17 +48,6 @@ internal sealed class BatchAddressValidationServiceTests : IAsyncDisposable
 
         _serviceProvider = services.BuildServiceProvider();
         _sut = _serviceProvider.GetRequiredService<IBatchAddressValidationService<FedExAddressValidationRequest>>();
-        _singularSut = _serviceProvider.GetRequiredService<IAddressValidationService<FedExAddressValidationRequest>>();
-    }
-
-    [Test]
-    public void AddFedExAddressValidation_RegistersBothSingularAndBatchServices()
-    {
-        using ( new AssertionScope() )
-        {
-            _singularSut.Should().NotBeNull();
-            _sut.Should().NotBeNull();
-        }
     }
 
     public async ValueTask DisposeAsync()
@@ -70,7 +57,7 @@ internal sealed class BatchAddressValidationServiceTests : IAsyncDisposable
     }
 
     [Test]
-    public async Task ValidateManyAsync_WhenAllAddressesResolveCleanly_ReturnsResponsesInOriginalOrder(CancellationToken cancellationToken)
+    public async Task ValidateManyAsync_WhenAddressesResolve_ReturnsResponsesInOriginalOrder(CancellationToken cancellationToken)
     {
         StubOAuthToken();
         StubBatchResolve();
@@ -84,6 +71,7 @@ internal sealed class BatchAddressValidationServiceTests : IAsyncDisposable
         {
             results.Should().HaveCount(3);
             results[0]!.CityOrTown.Should().Be("IRVING");
+            results[1].Should().BeOfType<EmptyAddressValidationResponse>();
             results[2]!.CityOrTown.Should().Be("NEW YORK");
 
             results[0]!.CustomResponseData.Should().ContainKey("customerTransactionId").WhoseValue.Should().Be("APIF_SV_ADVC_TxIDcustomer_test");
@@ -104,7 +92,7 @@ internal sealed class BatchAddressValidationServiceTests : IAsyncDisposable
 
         using ( new AssertionScope() )
         {
-            results.Should().AllSatisfy(r => r!.Errors.Should().ContainSingle()
+            results.Should().HaveCount(3).And.AllSatisfy(r => r!.Errors.Should().ContainSingle()
                                                .Which.Should().Be("STANDARDIZED.ADDRESS.NOTFOUND: Standardized address is not found."));
         }
     }
@@ -156,9 +144,12 @@ internal sealed class BatchAddressValidationServiceTests : IAsyncDisposable
 
         using ( new AssertionScope() )
         {
+            results.Should().HaveCount(3);
             results[0].Should().BeOfType<EmptyAddressValidationResponse>();
+            results[1]!.CityOrTown.Should().Be("IRVING");
             results[2].Should().BeOfType<EmptyAddressValidationResponse>();
-            results[2]!.Errors.Should().Contain(e => e.Contains("[Row 2]", StringComparison.Ordinal));
+            results[2]!.Errors.Should().ContainSingle()
+                      .Which.Should().Be("[Row 2] StreetLinesToken: Invalid suite number was provided in the request.");
         }
     }
 
@@ -185,8 +176,14 @@ internal sealed class BatchAddressValidationServiceTests : IAsyncDisposable
 
         using ( new AssertionScope() )
         {
+            results.Should().HaveCount(2);
+            results[0]!.CityOrTown.Should().Be("IRVING");
             results[1].Should().BeOfType<EmptyAddressValidationResponse>();
-            results[1]!.Errors.Should().NotBeEmpty();
+            results[1]!.Errors.Should().BeEquivalentTo(
+                "AddressLines: Value cannot be null or empty.",
+                "CityOrTown: Value cannot be null or empty.",
+                "StateOrProvince: Value cannot be null or empty.",
+                "PostalCode: Value cannot be null or empty.");
             sentRequest.RootElement.GetProperty("addressesToValidate").GetArrayLength().Should().Be(1);
         }
     }
@@ -204,8 +201,9 @@ internal sealed class BatchAddressValidationServiceTests : IAsyncDisposable
 
         using ( new AssertionScope() )
         {
-            results[0]!.Warnings.Should().Contain(w => w.Contains("SHIP.RECIPIENT.POSTALCITY.MISMATCH", StringComparison.Ordinal));
-            results[2]!.Warnings.Should().Contain(w => w.Contains("SHIP.RECIPIENT.POSTALCITY.MISMATCH", StringComparison.Ordinal));
+            results[0]!.Warnings.Should().Contain("SHIP.RECIPIENT.POSTALCITY.MISMATCH: Recipient Postal-City Mismatch.");
+            results[1].Should().BeOfType<EmptyAddressValidationResponse>();
+            results[2]!.Warnings.Should().Contain("SHIP.RECIPIENT.POSTALCITY.MISMATCH: Recipient Postal-City Mismatch.");
         }
     }
 

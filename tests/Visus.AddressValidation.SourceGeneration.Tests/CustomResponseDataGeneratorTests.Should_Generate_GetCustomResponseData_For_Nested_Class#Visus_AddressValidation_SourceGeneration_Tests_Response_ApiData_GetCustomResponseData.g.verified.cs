@@ -4,6 +4,7 @@
 #nullable enable annotations
 #nullable disable warnings
 
+using System;
 using System.Collections.Generic;
 
 namespace Visus.AddressValidation.SourceGeneration.Tests

@@ -33,7 +33,7 @@ public abstract class AbstractAddressValidationRequestValidator<T> : AbstractVal
             return ValueTask.FromResult(false);
         }
 
-        results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, nameof(instance.Country)));
+        results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, (object)nameof(instance.Country)));
 
         return ValueTask.FromResult(false);
     }
@@ -44,7 +44,7 @@ public abstract class AbstractAddressValidationRequestValidator<T> : AbstractVal
         {
             case 0:
             case > 0 when instance.AddressLines.All(string.IsNullOrWhiteSpace):
-                results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, nameof(instance.AddressLines)));
+                results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, (object)nameof(instance.AddressLines)));
                 break;
             case > 3:
                 results.Add(ValidationState.CreateError(Resources.Validation_Address_LinesCannotExceedThree, nameof(instance.AddressLines)));
@@ -55,18 +55,18 @@ public abstract class AbstractAddressValidationRequestValidator<T> : AbstractVal
         {
             if ( string.IsNullOrWhiteSpace(instance.CityOrTown) )
             {
-                results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, nameof(instance.CityOrTown)));
+                results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, (object)nameof(instance.CityOrTown)));
             }
 
             if ( string.IsNullOrWhiteSpace(instance.StateOrProvince) )
             {
-                results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, nameof(instance.StateOrProvince)));
+                results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, (object)nameof(instance.StateOrProvince)));
             }
         }
 
         if ( !Constants.NoPostalCode.Contains(instance.Country!.Value) && string.IsNullOrWhiteSpace(instance.PostalCode) )
         {
-            results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, nameof(instance.PostalCode)));
+            results.Add(ValidationState.CreateError(Resources.Validation_Field_CannotBeNullOrEmpty, (object)nameof(instance.PostalCode)));
         }
 
         if ( Constants.NoPostalCode.Contains(instance.Country!.Value) && string.IsNullOrWhiteSpace(instance.NoPostalCodeFallback) )

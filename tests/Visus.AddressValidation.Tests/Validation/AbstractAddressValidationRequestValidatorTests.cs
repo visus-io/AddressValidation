@@ -17,7 +17,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().Contain(e => e.Message.Contains(nameof(request.AddressLines)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("AddressLines: Value cannot be null or empty."));
     }
 
     [Test]
@@ -28,7 +28,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().Contain(e => e.Message.Contains(nameof(request.AddressLines)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("AddressLines: Value cannot be null or empty."));
     }
 
     [Test]
@@ -41,7 +41,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().Contain(e => e.Message.Contains(nameof(request.AddressLines)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("AddressLines: Cannot contain more than 3 entries."));
     }
 
     [Test]
@@ -52,7 +52,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().Contain(e => e.Message.Contains(nameof(request.CityOrTown)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("CityOrTown: Value cannot be null or empty."));
     }
 
     [Test]
@@ -66,8 +66,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().NotContain(e => e.Message.Contains(nameof(request.CityOrTown)));
-        result.Errors.Should().NotContain(e => e.Message.Contains(nameof(request.StateOrProvince)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("PostalCode: Value cannot be null or empty."));
     }
 
     [Test]
@@ -83,7 +82,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().Contain(e => e.Message.Contains(nameof(request.Country)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("Country: AE is currently not supported for address validation."));
     }
 
     [Test]
@@ -116,7 +115,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().NotContain(e => e.Message.Contains(nameof(request.PostalCode)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("Country: AE is currently not supported for address validation."));
     }
 
     [Test]
@@ -127,7 +126,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().Contain(e => e.Message.Contains(nameof(request.PostalCode)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("PostalCode: Value cannot be null or empty."));
     }
 
     [Test]
@@ -143,9 +142,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.HasErrors.Should().BeTrue();
-        result.Errors.Should().ContainSingle(e => e.Message.Contains(nameof(request.Country)));
-        result.Errors.Should().NotContain(e => e.Message.Contains(nameof(request.AddressLines)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("Country: Value cannot be null or empty."));
     }
 
     [Test]
@@ -162,9 +159,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.HasErrors.Should().BeTrue();
-        result.Errors.Should().ContainSingle(e => e.Message.Contains(TestValidator.s_name));
-        result.Errors.Should().NotContain(e => e.Message.Contains(nameof(request.AddressLines)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError($"Country: DE is currently not supported by the {TestValidator.s_name} Address Validation API."));
     }
 
     [Test]
@@ -175,7 +170,7 @@ internal sealed class AbstractAddressValidationRequestValidatorTests
 
         IValidationResult result = await _validator.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
 
-        result.Errors.Should().Contain(e => e.Message.Contains(nameof(request.StateOrProvince)));
+        result.Errors.Should().ContainSingle().Which.Should().Be(ValidationState.CreateError("StateOrProvince: Value cannot be null or empty."));
     }
 
     [Test]

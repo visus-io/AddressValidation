@@ -121,7 +121,7 @@ public sealed class CustomResponseDataGenerator : IIncrementalGenerator
 
             CompilationUnitSyntax compilationUnit =
                 CompilationUnit()
-                   .AddUsings(UsingDirective(IdentifierName("System.Collections.Generic")))
+                   .AddUsings(UsingDirective(IdentifierName("System")), UsingDirective(IdentifierName("System.Collections.Generic")))
                    .AddMembers(namespaceDeclaration)
                    .NormalizeWhitespace();
 

@@ -45,7 +45,7 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
     {
         Action act = () => _ = new TestBatchAddressValidationService(_requestAdapter, _responseMapper, new TestRequestValidator(), null!);
 
-        act.Should().ThrowExactly<ArgumentNullException>();
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("batchResponseValidator");
     }
 
     [Test]
@@ -53,7 +53,7 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
     {
         Action act = () => _ = new TestBatchAddressValidationService(null!, _responseMapper, new TestRequestValidator(), _responseValidator);
 
-        act.Should().ThrowExactly<ArgumentNullException>();
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("batchRequestAdapter");
     }
 
     [Test]
@@ -71,7 +71,7 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
     {
         Action act = () => _ = new TestBatchAddressValidationService(_requestAdapter, _responseMapper, null!, _responseValidator);
 
-        act.Should().ThrowExactly<ArgumentNullException>();
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("requestValidator");
     }
 
     [Test]
@@ -79,7 +79,7 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
     {
         Action act = () => _ = new TestBatchAddressValidationService(_requestAdapter, null!, new TestRequestValidator(), _responseValidator);
 
-        act.Should().ThrowExactly<ArgumentNullException>();
+        act.Should().ThrowExactly<ArgumentNullException>().WithParameterName("batchResponseMapper");
     }
 
     public void Dispose()
@@ -201,7 +201,7 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
 
         IReadOnlyList<IAddressValidationResponse?> results = await _sut.ValidateManyAsync(requests, cancellationToken).ConfigureAwait(false);
 
-        results.Should().AllSatisfy(r => r.Should().BeNull());
+        results.Should().HaveCount(2).And.AllSatisfy(r => r.Should().BeNull());
     }
 
     [Test]
@@ -259,7 +259,7 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
 
         IReadOnlyList<IAddressValidationResponse?> results = await _sut.ValidateManyAsync(requests, cancellationToken).ConfigureAwait(false);
 
-        results.Should().AllSatisfy(r => r.Should().BeOfType<EmptyAddressValidationResponse>());
+        results.Should().HaveCount(2).And.AllSatisfy(r => r.Should().BeOfType<EmptyAddressValidationResponse>());
         await _requestAdapter.DidNotReceive().ExecuteAsync(Arg.Any<IReadOnlyList<TestAddressValidationRequest>>(), Arg.Any<CancellationToken>()).ConfigureAwait(false);
     }
 
@@ -330,13 +330,18 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
             StubValidationResult(true),
             StubValidationResult(false),
         ];
-        StubResponseMapper(apiResponse);
+        IAddressValidationResponse mapped0 = StubMappedResponse();
+        IAddressValidationResponse mapped1 = StubMappedResponse();
+        IAddressValidationResponse mapped2 = StubMappedResponse();
+        StubResponseMapperByIndex(apiResponse, mapped0, mapped1, mapped2);
 
         IReadOnlyList<IAddressValidationResponse?> results = await _sut.ValidateManyAsync(requests, cancellationToken).ConfigureAwait(false);
 
+        results.Should().HaveCount(3);
+        results[0].Should().BeSameAs(mapped0);
         results[1].Should().BeOfType<EmptyAddressValidationResponse>();
-        results[0].Should().NotBeOfType<EmptyAddressValidationResponse>();
-        results[2].Should().NotBeOfType<EmptyAddressValidationResponse>();
+        results[2].Should().BeSameAs(mapped2);
+        _responseMapper.DidNotReceive().Map(apiResponse, 1, Arg.Any<IReadOnlyDictionary<string, object?>>(), Arg.Any<IValidationResult>());
     }
 
     [Test]
@@ -372,14 +377,17 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
                             return Task.FromResult<TestApiResponse?>(apiResponse);
                         });
         StubResponseValidator(false, false);
-        StubResponseMapper(apiResponse);
+        IAddressValidationResponse mappedFirst = StubMappedResponse();
+        IAddressValidationResponse mappedSecond = StubMappedResponse();
+        StubResponseMapperByIndex(apiResponse, mappedFirst, mappedSecond);
 
         IReadOnlyList<IAddressValidationResponse?> results = await _sut.ValidateManyAsync(requests, cancellationToken).ConfigureAwait(false);
 
         sentToAdapter.Should().Equal(firstValid, secondValid);
+        results.Should().HaveCount(3);
+        results[0].Should().BeSameAs(mappedFirst);
         results[1].Should().BeOfType<EmptyAddressValidationResponse>();
-        results[0].Should().NotBeOfType<EmptyAddressValidationResponse>();
-        results[2].Should().NotBeOfType<EmptyAddressValidationResponse>();
+        results[2].Should().BeSameAs(mappedSecond);
     }
 
     private static IAddressValidationResponse StubMappedResponse()
@@ -423,6 +431,15 @@ internal sealed class AbstractBatchAddressValidationServiceTests : IDisposable
     {
         _responseMapper.GetSharedCustomResponseData(apiResponse).Returns(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
         _responseMapper.Map(apiResponse, Arg.Any<int>(), Arg.Any<IReadOnlyDictionary<string, object?>>(), Arg.Any<IValidationResult>()).Returns(_ => StubMappedResponse());
+    }
+
+    private void StubResponseMapperByIndex(TestApiResponse apiResponse, params IAddressValidationResponse[] mappedBySentIndex)
+    {
+        _responseMapper.GetSharedCustomResponseData(apiResponse).Returns(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
+        for ( int i = 0; i < mappedBySentIndex.Length; i++ )
+        {
+            _responseMapper.Map(apiResponse, i, Arg.Any<IReadOnlyDictionary<string, object?>>(), Arg.Any<IValidationResult>()).Returns(mappedBySentIndex[i]);
+        }
     }
 
     private void StubResponseValidator(bool firstHasErrors, bool remainingHaveErrors)

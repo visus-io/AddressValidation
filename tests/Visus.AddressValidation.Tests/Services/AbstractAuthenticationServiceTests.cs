@@ -312,7 +312,9 @@ internal sealed class AbstractAuthenticationServiceTests : IAsyncDisposable
     [NotInParallel]
     public async Task GetAccessTokenAsync_WhenConcurrentCacheMisses_CallsClientOnlyOnce(CancellationToken cancellationToken)
     {
-        using SemaphoreSlim gate = new(0, 1);
+        const int concurrentRequests = 10;
+        using SemaphoreSlim gate = new(0, concurrentRequests);
+
         TokenResponse validResponse = new("test-token", null, null, null, 3600, null, "Bearer", null);
         int callCount = 0;
 
@@ -325,8 +327,6 @@ internal sealed class AbstractAuthenticationServiceTests : IAsyncDisposable
                 return (TokenResponse?)validResponse;
             });
 
-        const int concurrentRequests = 10;
-
         Task<string?>[] tasks =
         [
             .. Enumerable
@@ -335,7 +335,7 @@ internal sealed class AbstractAuthenticationServiceTests : IAsyncDisposable
         ];
 
         await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
-        gate.Release();
+        gate.Release(concurrentRequests);
 
         string?[] results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
@@ -347,7 +347,9 @@ internal sealed class AbstractAuthenticationServiceTests : IAsyncDisposable
     [NotInParallel]
     public async Task GetAccessTokenAsync_WhenConcurrentCacheMisses_RecordsExactlyOneTokenFetchActivity(CancellationToken cancellationToken)
     {
-        using SemaphoreSlim gate = new(0, 1);
+        const int concurrentRequests = 10;
+        using SemaphoreSlim gate = new(0, concurrentRequests);
+
         TokenResponse validResponse = new("test-token", null, null, null, 3600, null, "Bearer", null);
 
         _authenticationClient
@@ -358,8 +360,6 @@ internal sealed class AbstractAuthenticationServiceTests : IAsyncDisposable
                 return (TokenResponse?)validResponse;
             });
 
-        const int concurrentRequests = 10;
-
         Task<string?>[] tasks =
         [
             .. Enumerable
@@ -368,7 +368,7 @@ internal sealed class AbstractAuthenticationServiceTests : IAsyncDisposable
         ];
 
         await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
-        gate.Release();
+        gate.Release(concurrentRequests);
 
         await Task.WhenAll(tasks).ConfigureAwait(false);
 
