@@ -47,6 +47,8 @@ jobs:
                 run: dotnet restore
 
             -   name: Build
+                env:
+                    VERIFY_SPONSORSHIP_EXEMPTION_UNTIL: ${{ vars.VERIFY_SPONSORSHIP_EXEMPTION_UNTIL }}
                 run: dotnet build -c Release --no-restore -p:ContinuousIntegrationBuild=true -p:MinVerBuildMetadata=${{ github.run_number }}
 
             -   name: Run tests

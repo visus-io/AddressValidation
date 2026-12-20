@@ -1,7 +1,7 @@
 namespace Visus.AddressValidation.Integration.Google.Tests;
 
+using DiffEngine;
 using JetBrains.Annotations;
-using VerifyTests.DiffPlex;
 
 [UsedImplicitly]
 internal static class ModuleInitializer
@@ -9,6 +9,6 @@ internal static class ModuleInitializer
     [ModuleInitializer]
     public static void Initialize()
     {
-        VerifyDiffPlex.Initialize(OutputType.Compact);
+        VerifierSettings.UseTextDiffFormat(TextDiffFormat.Compact);
     }
 }
