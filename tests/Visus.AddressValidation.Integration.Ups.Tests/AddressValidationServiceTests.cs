@@ -1,6 +1,8 @@
 namespace Visus.AddressValidation.Integration.Ups.Tests;
 
+using System.Globalization;
 using System.Security.Authentication;
+using System.Text.Json;
 using AddressValidation.Abstractions;
 using AddressValidation.Models;
 using AddressValidation.Services;
@@ -10,6 +12,7 @@ using Extensions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Models;
+using WireMock.Logging;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -276,6 +279,41 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
     }
 
     [Test]
+    [Arguments(0)]
+    [Arguments(50)]
+    public async Task ValidateAsync_WhenMaximumCandidateListSizeIsAtBoundary_SendsValueToApi(int maximumCandidateListSize, CancellationToken cancellationToken)
+    {
+        StubOAuthToken();
+        StubAddressResolve();
+
+        UpsAddressValidationRequest request = new()
+        {
+            AddressLines =
+            {
+                "26601 Agoura Rd",
+            },
+            CityOrTown = "Calabasas",
+            StateOrProvince = "CA",
+            PostalCode = "91302",
+            Country = CountryCode.US,
+            MaximumCandidateListSize = maximumCandidateListSize,
+        };
+
+        IAddressValidationResponse? response = await _sut.ValidateAsync(request, cancellationToken)
+                                                         .ConfigureAwait(false);
+
+        using JsonDocument sentRequest = GetSentAddressValidationRequest();
+
+        using ( new AssertionScope() )
+        {
+            response.Should().NotBeNull();
+            response.Errors.Should().BeEmpty();
+            sentRequest.RootElement.GetProperty("XAVRequest").GetProperty("MaximumCandidateListSize").GetString()
+                       .Should().Be(maximumCandidateListSize.ToString(CultureInfo.InvariantCulture));
+        }
+    }
+
+    [Test]
     public async Task ValidateAsync_WhenMaximumCandidateListSizeIsNegative_ReturnsResponseWithErrors(CancellationToken cancellationToken)
     {
         UpsAddressValidationRequest request = new()
@@ -299,6 +337,35 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
             response.Should().NotBeNull();
             response.Errors.Should().ContainSingle()
                     .Which.Should().Be("MaximumCandidateListSize: Value must be between 0 and 50.");
+        }
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenNotInDevelopmentModeWithStateOutsideDevelopmentRegions_ReturnsResolvedResponse(CancellationToken cancellationToken)
+    {
+        StubOAuthToken();
+        StubAddressResolve();
+
+        UpsAddressValidationRequest request = new()
+        {
+            AddressLines =
+            {
+                "26601 Agoura Rd",
+            },
+            CityOrTown = "Calabasas",
+            StateOrProvince = "TX",
+            PostalCode = "91302",
+            Country = CountryCode.US,
+        };
+
+        IAddressValidationResponse? response = await _sut.ValidateAsync(request, cancellationToken)
+                                                         .ConfigureAwait(false);
+
+        using ( new AssertionScope() )
+        {
+            response.Should().NotBeNull();
+            response.Should().NotBeOfType<EmptyAddressValidationResponse>();
+            response.Errors.Should().BeEmpty();
         }
     }
 
@@ -354,6 +421,66 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
         await act.Should().ThrowAsync<HttpRequestException>().ConfigureAwait(false);
     }
 
+    [Test]
+    public async Task ValidateAsync_WhenPostalCodeHasExtension_SendsPrimaryAndExtendedParts(CancellationToken cancellationToken)
+    {
+        StubOAuthToken();
+        StubAddressResolve();
+
+        UpsAddressValidationRequest request = new()
+        {
+            AddressLines =
+            {
+                "26601 Agoura Rd",
+            },
+            CityOrTown = "Calabasas",
+            StateOrProvince = "CA",
+            PostalCode = "91302-1985",
+            Country = CountryCode.US,
+        };
+
+        await _sut.ValidateAsync(request, cancellationToken).ConfigureAwait(false);
+
+        using JsonDocument sentRequest = GetSentAddressValidationRequest();
+        JsonElement addressKeyFormat = sentRequest.RootElement.GetProperty("XAVRequest").GetProperty("AddressKeyFormat");
+
+        using ( new AssertionScope() )
+        {
+            addressKeyFormat.GetProperty("PostcodePrimaryLow").GetString().Should().Be("91302");
+            addressKeyFormat.GetProperty("PostcodeExtendedLow").GetString().Should().Be("1985");
+        }
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenPostalCodeHasNoExtension_SendsPrimaryPartOnly(CancellationToken cancellationToken)
+    {
+        StubOAuthToken();
+        StubAddressResolve();
+
+        UpsAddressValidationRequest request = new()
+        {
+            AddressLines =
+            {
+                "26601 Agoura Rd",
+            },
+            CityOrTown = "Calabasas",
+            StateOrProvince = "CA",
+            PostalCode = "91302",
+            Country = CountryCode.US,
+        };
+
+        await _sut.ValidateAsync(request, cancellationToken).ConfigureAwait(false);
+
+        using JsonDocument sentRequest = GetSentAddressValidationRequest();
+        JsonElement addressKeyFormat = sentRequest.RootElement.GetProperty("XAVRequest").GetProperty("AddressKeyFormat");
+
+        using ( new AssertionScope() )
+        {
+            addressKeyFormat.GetProperty("PostcodePrimaryLow").GetString().Should().Be("91302");
+            addressKeyFormat.TryGetProperty("PostcodeExtendedLow", out _).Should().BeFalse();
+        }
+    }
+
     private IAddressValidationService<UpsAddressValidationRequest> BuildServiceWithEnvironment(ClientEnvironment environment)
     {
         ServiceCollection services = [];
@@ -382,6 +509,14 @@ internal sealed class AddressValidationServiceTests : IAsyncDisposable
         _environmentServiceProviders.Add(serviceProvider);
 
         return serviceProvider.GetRequiredService<IAddressValidationService<UpsAddressValidationRequest>>();
+    }
+
+    private JsonDocument GetSentAddressValidationRequest()
+    {
+        ILogEntry logEntry = _wireMockServer.LogEntries
+                                            .Single(e => string.Equals(e.RequestMessage?.Path, "/api/addressvalidation/v2/3", StringComparison.Ordinal));
+
+        return JsonDocument.Parse(logEntry.RequestMessage?.Body ?? string.Empty);
     }
 
     private void StubAddressResolve()

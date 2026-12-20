@@ -12,13 +12,13 @@ public sealed class BasicAuthenticationHeaderValue : AuthenticationHeaderValue
     /// <summary>
     ///     Initializes a new instance of <see cref="BasicAuthenticationHeaderValue" />.
     /// </summary>
-    /// <param name="userName">The name of the user.</param>
+    /// <param name="username">The name of the user.</param>
     /// <param name="password">The password for the given user.</param>
     /// <exception cref="ArgumentException">
-    ///     Thrown when <paramref name="userName" /> is <see langword="null" /> or whitespace.
+    ///     Thrown when <paramref name="username" /> is <see langword="null" /> or whitespace.
     /// </exception>
-    public BasicAuthenticationHeaderValue(string userName, string? password)
-        : base("Basic", EncodeCredentials(userName, password))
+    public BasicAuthenticationHeaderValue(string username, string? password)
+        : base("Basic", EncodeCredentials(username, password))
     {
     }
 

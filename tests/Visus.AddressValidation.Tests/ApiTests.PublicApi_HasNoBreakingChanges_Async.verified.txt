@@ -583,7 +583,7 @@ namespace Visus.AddressValidation.Http
 {
     public sealed class BasicAuthenticationHeaderValue : System.Net.Http.Headers.AuthenticationHeaderValue
     {
-        public BasicAuthenticationHeaderValue(string userName, string? password) { }
+        public BasicAuthenticationHeaderValue(string username, string? password) { }
     }
     public sealed class BearerTokenDelegatingHandler<TClient> : System.Net.Http.DelegatingHandler
         where TClient : Visus.AddressValidation.Http.Clients.IAuthenticationClient
